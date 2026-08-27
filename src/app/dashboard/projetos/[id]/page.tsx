@@ -7,6 +7,7 @@ import DeleteResourceButton from "@/components/DeleteResourceButton";
 import EditScopeModal from "@/components/EditScopeModal";
 import DeleteScopeButton from "@/components/DeleteScopeButton";
 import ExportButtons from "@/components/ExportButtons";
+import ApiExplorerModal from "@/components/ApiExplorerModal";
 
 export const dynamic = 'force-dynamic';
 
@@ -197,6 +198,26 @@ export default async function ProjectPage(props: { params: Promise<{ id: string 
                       </td>
                       <td className="py-5 px-4 text-right">
                         <div className="flex gap-2 justify-end items-center transition-opacity">
+                          <ApiExplorerModal
+                            endpoint={{
+                              id: rec.id,
+                              metodo: rec.metodo,
+                              path: rec.path,
+                              request: rec.request,
+                              response: rec.response,
+                              procedure_transacao: rec.procedure_transacao,
+                              anotacoes: rec.anotacoes,
+                              publicado_dev: rec.publicado_dev,
+                              publicado_hml: rec.publicado_hml,
+                              publicado_prd: rec.publicado_prd,
+                              projeto: {
+                                id: projeto.id,
+                                nome_projeto: projeto.nome_projeto,
+                                url_base: projeto.url_base,
+                                server: projeto.server,
+                              },
+                            }}
+                          />
                           <EditResourceModal 
                             recurso={{
                               id: rec.id,

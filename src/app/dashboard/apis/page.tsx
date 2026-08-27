@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import Link from "next/link";
 import { Suspense } from "react";
 import { prisma } from "@/auth";
+import ApiExplorerModal from "@/components/ApiExplorerModal";
 
 async function SearchResults({ query, page }: { query: string; page: number }) {
   if (!query) {
@@ -82,9 +83,26 @@ async function SearchResults({ query, page }: { query: string; page: number }) {
                 <span className="text-[10px] text-[#1a73e8] font-bold uppercase bg-[#e8f0fe] px-2 py-0.5 rounded border border-[#d2e3fc]">PROC/TRANS: {recurso.procedure_transacao}</span>
               )}
             </div>
-            <Link href={`/dashboard/projetos/${recurso.projeto_id}`} className="text-sm font-bold text-[#1a73e8] hover:underline transition">
-              Acessar Projeto: {recurso.projeto.nome_projeto} &rarr;
-            </Link>
+            <div className="flex items-center gap-3">
+              <ApiExplorerModal
+                endpoint={{
+                  id: recurso.id,
+                  metodo: recurso.metodo,
+                  path: recurso.path,
+                  request: recurso.request,
+                  response: recurso.response,
+                  procedure_transacao: recurso.procedure_transacao,
+                  anotacoes: recurso.anotacoes,
+                  publicado_dev: recurso.publicado_dev,
+                  publicado_hml: recurso.publicado_hml,
+                  publicado_prd: recurso.publicado_prd,
+                  projeto: recurso.projeto,
+                }}
+              />
+              <Link href={`/dashboard/projetos/${recurso.projeto_id}`} className="text-sm font-bold text-[#1a73e8] hover:underline transition">
+                Acessar Projeto: {recurso.projeto.nome_projeto} &rarr;
+              </Link>
+            </div>
           </div>
           
           <div className="flex gap-2 mt-4 text-[10px] font-bold">

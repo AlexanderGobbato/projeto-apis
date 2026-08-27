@@ -19,6 +19,32 @@ export interface ApiExplorerEndpoint {
   } | null;
 }
 
+export interface ExplorerRecurso {
+  id: string;
+  projeto_id: string;
+  metodo: string;
+  path: string;
+  request: string | null;
+  response: string | null;
+  procedure_transacao?: string | null;
+  anotacoes?: string | null;
+  publicado_dev: boolean;
+  publicado_hml: boolean;
+  publicado_prd: boolean;
+  tag?: string | null;
+  descricao?: string | null;
+}
+
+export interface ExplorerProjeto {
+  id: string;
+  nome_projeto: string;
+  server: string | null;
+  url_base: string | null;
+  git_url: string | null;
+  anotacoes: string | null;
+  recursos: ExplorerRecurso[];
+}
+
 export interface RunnerRequestPayload {
   url: string;
   method: string;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import {
   AppEndpoint,
   ExportPostmanPayload,
@@ -32,6 +33,18 @@ const HTTP_STATUS_NAMES: Record<number, string> = {
   502: "Bad Gateway",
   503: "Service Unavailable",
 };
+
+/**
+ * Gera um UUID seguro compatível com Node.js e Edge
+ */
+function generateUUID(): string {
+  try {
+    if (typeof randomUUID === "function") {
+      return randomUUID();
+    }
+  } catch {}
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+}
 
 /**
  * Normaliza os headers do endpoint para o formato esperado pelo Postman v2.1.0
@@ -125,8 +138,8 @@ function buildPostmanUrl(
   raw: string;
   host: string[];
   path: string[];
-  query: PostmanUrlQuery[];
-  variable: PostmanUrlVariable[];
+  query?: PostmanUrlQuery[];
+  variable?: PostmanUrlVariable[];
 } {
   // Converte formatação OpenAPI {param} para Postman :param
   let cleanPath = (path || "/").trim();
@@ -177,8 +190,8 @@ function buildPostmanUrl(
     raw: rawUrl,
     host: ["{{baseUrl}}"],
     path: pathSegments,
-    query: queryParams.length > 0 ? queryParams : undefined as any,
-    variable: detectedVariables.length > 0 ? detectedVariables : undefined as any,
+    query: queryParams.length > 0 ? queryParams : undefined,
+    variable: detectedVariables.length > 0 ? detectedVariables : undefined,
   };
 }
 
@@ -213,7 +226,6 @@ function buildRequestBody(
       }
     } else if (typeof body === "string" && body.trim() !== "") {
       try {
-        // Formata com identação se for JSON válido
         const parsed = JSON.parse(body);
         rawContent = JSON.stringify(parsed, null, 2);
       } catch {
@@ -273,7 +285,6 @@ function buildResponseExamples(
         }
       }
 
-      // Headers da resposta
       const responseHeaders: PostmanHeaderItem[] = [
         {
           key: "Content-Type",
@@ -313,7 +324,6 @@ function buildResponseExamples(
       });
     }
   } else if (endpoint.response && typeof endpoint.response === "string" && endpoint.response.trim() !== "") {
-    // Compatibilidade com coluna 'response' do modelo Recurso
     let formattedBody = endpoint.response;
     try {
       const parsed = JSON.parse(endpoint.response);
@@ -359,7 +369,6 @@ function convertEndpointToPostmanItem(endpoint: AppEndpoint): PostmanItem {
   const headers = normalizeHeaders(endpoint.headers, hasBody);
   const url = buildPostmanUrl(path, queryParams, endpoint.pathVariables);
 
-  // Descrição rica com anotações e procedures se disponíveis
   const descriptionParts: string[] = [];
   if (endpoint.description) descriptionParts.push(endpoint.description);
   if (endpoint.descricao && endpoint.descricao !== endpoint.description) descriptionParts.push(endpoint.descricao);
@@ -370,7 +379,7 @@ function convertEndpointToPostmanItem(endpoint: AppEndpoint): PostmanItem {
     method,
     header: headers,
     body: bodyObject,
-    url: url as any,
+    url: url,
     description: descriptionParts.length > 0 ? descriptionParts.join("\n\n") : undefined,
   };
 
@@ -388,13 +397,17 @@ function convertEndpointToPostmanItem(endpoint: AppEndpoint): PostmanItem {
  */
 export async function POST(req: NextRequest) {
   try {
-    const rawBody = await req.json();
+    const rawBody: unknown = await req.json();
 
-    // Aceita tanto { endpoints: [...], collectionName: "..." } quanto um array direto [...]
     let payload: ExportPostmanPayload;
     if (Array.isArray(rawBody)) {
-      payload = { endpoints: rawBody };
-    } else if (rawBody && typeof rawBody === "object" && Array.isArray(rawBody.endpoints)) {
+      payload = { endpoints: rawBody as AppEndpoint[] };
+    } else if (
+      rawBody &&
+      typeof rawBody === "object" &&
+      "endpoints" in rawBody &&
+      Array.isArray((rawBody as { endpoints: unknown }).endpoints)
+    ) {
       payload = rawBody as ExportPostmanPayload;
     } else {
       return NextResponse.json(
@@ -418,7 +431,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Organiza os itens por Pasta (Tag) ou adiciona direto na raiz
     const itemsByTag = new Map<string, PostmanItem[]>();
     const rootItems: PostmanItem[] = [];
 
@@ -438,7 +450,6 @@ export async function POST(req: NextRequest) {
 
     const finalItems: (PostmanItem | PostmanItemGroup)[] = [];
 
-    // Adiciona pastas agrupadas por Tag
     for (const [tag, items] of itemsByTag.entries()) {
       finalItems.push({
         name: tag,
@@ -447,13 +458,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Adiciona endpoints sem tag na raiz
     finalItems.push(...rootItems);
 
-    // Monta a estrutura oficial da Postman Collection v2.1.0
     const postmanCollection: PostmanCollection = {
       info: {
-        _postman_id: crypto.randomUUID(),
+        _postman_id: generateUUID(),
         name: collectionName?.trim() || "projeto-api Collection",
         description:
           collectionDescription?.trim() ||
@@ -473,7 +482,6 @@ export async function POST(req: NextRequest) {
 
     const jsonString = JSON.stringify(postmanCollection, null, 2);
 
-    // Retorna o JSON com os cabeçalhos para download direto de anexo
     return new NextResponse(jsonString, {
       status: 200,
       headers: {
@@ -482,12 +490,13 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store, no-cache, must-revalidate",
       },
     });
-  } catch (error: any) {
-    console.error("[Postman Export Error]:", error);
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : "Erro desconhecido ao processar coleção.";
+    console.error("[Postman Export Error]:", errorMessage);
     return NextResponse.json(
       {
         error: "Falha na geração da coleção Postman.",
-        message: error.message || "Ocorreu um erro interno ao processar os endpoints.",
+        message: errorMessage,
       },
       { status: 500 }
     );

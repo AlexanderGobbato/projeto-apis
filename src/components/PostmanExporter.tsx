@@ -392,17 +392,13 @@ export default function PostmanExporter({
       });
 
       if (!response.ok) {
-        let errorData: any = null;
+        let errText = `Falha na requisição: HTTP ${response.status} ${response.statusText}`;
         try {
-          errorData = await response.json();
-        } catch {
-          // Fallback se a resposta não for JSON
-        }
-        throw new Error(
-          errorData?.message ||
-          errorData?.error ||
-          `Falha na requisição: HTTP ${response.status} ${response.statusText}`
-        );
+          const errorJson = (await response.json()) as { message?: string; error?: string };
+          if (errorJson.message) errText = errorJson.message;
+          else if (errorJson.error) errText = errorJson.error;
+        } catch {}
+        throw new Error(errText);
       }
 
       // 1. Recebe o Blob da resposta
@@ -439,11 +435,10 @@ export default function PostmanExporter({
       setSuccessMessage(
         `Coleção "${filename}" exportada e baixada com sucesso (${endpointsToExport.length} endpoints)!`
       );
-    } catch (err: any) {
-      console.error("[Postman Download Error]:", err);
-      setErrorMessage(
-        err.message || "Ocorreu um erro ao gerar e baixar a Postman Collection. Tente novamente."
-      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Ocorreu um erro ao gerar e baixar a Postman Collection.";
+      console.error("[Postman Download Error]:", message);
+      setErrorMessage(message);
     } finally {
       setIsLoading(false);
     }

@@ -10,7 +10,15 @@ const IconAPI = () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" s
 const IconUsers = () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>;
 const IconLogout = () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>;
 
-export default function Sidebar({ user }: { user?: { name?: string | null; email?: string | null; role?: string | null; [key: string]: unknown } | null }) {
+export interface SidebarUser {
+  name?: string | null;
+  email?: string | null;
+  role?: string | null;
+  id?: string | null;
+  image?: string | null;
+}
+
+export default function Sidebar({ user }: { user?: SidebarUser | null }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 

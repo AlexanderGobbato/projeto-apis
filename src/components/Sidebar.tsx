@@ -19,6 +19,7 @@ export default function Sidebar({ user }: { user?: any }) {
     { name: "Global APIs", href: "/dashboard/apis", icon: <IconAPI /> },
     { name: "API Explorer", href: "/dashboard/explorer", icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg> },
     { name: "Importar Swagger", href: "/dashboard/apis/import", icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg> },
+    { name: "Exportar Postman", href: "/dashboard/exportar-postman", icon: <svg className="w-5 h-5 text-[#FF6C37]" viewBox="0 0 24 24" fill="currentColor"><path d="M13.25 2c-.6 0-1.1.4-1.2 1l-1.5 7.5-3.6-3.6c-.4-.4-1.1-.4-1.5 0-.4.4-.4 1.1 0 1.5l4.8 4.8c.4.4 1 .5 1.5.2l7.2-4.3c.6-.4.8-1.1.5-1.7-.3-.6-1-.9-1.6-.6l-4.7 2.8.9-6.3c.1-.6-.3-1.3-.9-1.3zM4 19c0 .6.4 1 1 1h14c.6 0 1-.4 1-1s-.4-1-1-1H5c-.6 0-1 .4-1 1z" /></svg> },
   ];
 
   if (user?.role === 'ADMIN') {

@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { AppEndpoint, ExportPostmanPayload } from "@/types/postman";
 
 interface ExportButtonsProps {
   projeto: {
@@ -22,11 +24,15 @@ interface ExportButtonsProps {
       publicado_dev: boolean;
       publicado_hml: boolean;
       publicado_prd: boolean;
+      tag?: string | null;
+      descricao?: string | null;
     }[];
   };
 }
 
 export default function ExportButtons({ projeto }: ExportButtonsProps) {
+  const [isExportingPostman, setIsExportingPostman] = useState(false);
+
   const handleExportExcel = () => {
     const scopesStr = projeto.scopes.map((s) => s.identificador_scope).join(", ");
 
@@ -94,11 +100,61 @@ export default function ExportButtons({ projeto }: ExportButtonsProps) {
     doc.save(`projeto-${projeto.nome_projeto.toLowerCase()}.pdf`);
   };
 
+  const handleExportPostman = async () => {
+    try {
+      setIsExportingPostman(true);
+
+      const endpoints: AppEndpoint[] = projeto.recursos.map((rec) => ({
+        id: rec.id,
+        method: rec.metodo,
+        path: rec.path,
+        name: `${rec.metodo} ${rec.path}`,
+        tag: rec.tag || projeto.nome_projeto,
+        description: rec.descricao || undefined,
+        procedure_transacao: rec.procedure_transacao || undefined,
+        request: rec.request,
+        response: rec.response,
+      }));
+
+      const payload: ExportPostmanPayload = {
+        collectionName: `${projeto.nome_projeto} - Postman Collection`,
+        collectionDescription: `Coleção exportada do projeto ${projeto.nome_projeto} (${projeto.recursos.length} endpoints).`,
+        baseUrl: projeto.url_base || "https://api.exemplo.com",
+        endpoints,
+      };
+
+      const response = await fetch("/api/export-postman", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error("Erro ao exportar coleção Postman.");
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${projeto.nome_projeto.toLowerCase()}-postman.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert("Não foi possível exportar a Postman Collection.");
+    } finally {
+      setIsExportingPostman(false);
+    }
+  };
+
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 flex-wrap">
       <button
         onClick={handleExportExcel}
-        className="flex items-center gap-2 bg-[#1e8e3e] hover:bg-[#137333] text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm"
+        className="flex items-center gap-2 bg-[#1e8e3e] hover:bg-[#137333] text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm cursor-pointer"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -113,7 +169,7 @@ export default function ExportButtons({ projeto }: ExportButtonsProps) {
 
       <button
         onClick={handleExportPDF}
-        className="flex items-center gap-2 bg-[#d93025] hover:bg-[#b31412] text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm"
+        className="flex items-center gap-2 bg-[#d93025] hover:bg-[#b31412] text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm cursor-pointer"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -124,6 +180,30 @@ export default function ExportButtons({ projeto }: ExportButtonsProps) {
           />
         </svg>
         Exportar PDF
+      </button>
+
+      <button
+        onClick={handleExportPostman}
+        disabled={isExportingPostman || projeto.recursos.length === 0}
+        className={`flex items-center gap-2 text-white text-xs font-bold px-4 py-2 rounded-full transition shadow-sm ${
+          isExportingPostman || projeto.recursos.length === 0
+            ? "bg-gray-300 cursor-not-allowed"
+            : "bg-gradient-to-r from-[#FF6C37] to-[#e0531c] hover:shadow-orange-500/20 cursor-pointer"
+        }`}
+      >
+        {isExportingPostman ? (
+          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+        ) : (
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+            />
+          </svg>
+        )}
+        Exportar Postman
       </button>
     </div>
   );

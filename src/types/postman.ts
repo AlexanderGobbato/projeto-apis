@@ -54,8 +54,10 @@ export interface AppEndpoint {
   metodo?: string;
   request?: string | null;
   response?: string | null;
+  descricao?: string | null;
   anotacoes?: string | null;
   procedure_transacao?: string | null;
+  modelo_json?: unknown;
   publicado_dev?: boolean;
   publicado_hml?: boolean;
   publicado_prd?: boolean;
